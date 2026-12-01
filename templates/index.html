@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Plan basic deck framing dimensions and joist placement with Deckprint.">
+  <title>Deckprint | Deck frame planner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">DECKPRINT<span>.</span></a>
+    <span class="header-note">DECK FRAME PLANNER</span>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <p class="eyebrow">PLAN YOUR BUILD</p>
+      <h1>A better frame<br>starts <em>here.</em></h1>
+      <p class="intro-copy">Enter your finished deck dimensions and get a framing layout with rim board cuts and joist positions.</p>
+    </section>
+
+    <section class="planner-card" aria-labelledby="planner-title">
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">01 / YOUR DIMENSIONS</p>
+          <h2 id="planner-title">Tell us about your deck</h2>
+        </div>
+        <span class="unit-tag">FEET + INCHES</span>
+      </div>
+
+      {% if errors %}
+      <div class="error-box" role="alert">
+        <strong>Check these details:</strong>
+        <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+
+      <form method="post" action="/" novalidate>
+        <fieldset class="dimension-fields">
+          <legend class="sr-only">Finished deck dimensions</legend>
+          <label class="dimension-label" for="length_ft">Deck length</label>
+          <div class="dimension-row">
+            <div class="number-field">
+              <input id="length_ft" name="length_ft" type="number" min="0" max="200" step="1" required
+                     value="{{ form.get('length_ft', '') }}" placeholder="12" inputmode="numeric">
+              <span>ft</span>
+            </div>
+            <div class="number-field">
+              <input id="length_in" name="length_in" type="number" min="0" max="11" step="1" required
+                     value="{{ form.get('length_in', '0') }}" placeholder="0" inputmode="numeric">
+              <span>in</span>
+            </div>
+          </div>
+          <label class="dimension-label" for="width_ft">Deck width</label>
+          <div class="dimension-row">
+            <div class="number-field">
+              <input id="width_ft" name="width_ft" type="number" min="0" max="200" step="1" required
+                     value="{{ form.get('width_ft', '') }}" placeholder="10" inputmode="numeric">
+              <span>ft</span>
+            </div>
+            <div class="number-field">
+              <input id="width_in" name="width_in" type="number" min="0" max="11" step="1" required
+                     value="{{ form.get('width_in', '0') }}" placeholder="0" inputmode="numeric">
+              <span>in</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="form-section">
+          <label class="section-label" for="overhang_ft">Decking overhang <span>How far the decking extends past the frame on each side.</span></label>
+          <div class="dimension-row overhang-row">
+            <div class="number-field">
+              <input id="overhang_ft" name="overhang_ft" type="number" min="0" max="10" step="1"
+                     value="{{ form.get('overhang_ft', '0') }}" required inputmode="numeric">
+              <span>ft</span>
+            </div>
+            <div class="number-field">
+              <input id="overhang_in" name="overhang_in" type="number" min="0" max="11" step="1"
+                     value="{{ form.get('overhang_in', '0') }}" required inputmode="numeric">
+              <span>in</span>
+            </div>
+          </div>
+        </div>
+
+        <fieldset class="form-section spacing-section">
+          <legend class="section-label">Joist spacing <span>Maximum on-center spacing. Actual spacing may be closer to fit evenly.</span></legend>
+          <div class="spacing-options">
+            {% for option in [14, 15, 16] %}
+            <label class="spacing-choice">
+              <input type="radio" name="spacing" value="{{ option }}"
+                     {% if form.get('spacing', '16') == option|string %}checked{% endif %}>
+              <span>{{ option }}<small>INCHES O.C.</small></span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <button class="submit-button" type="submit">Calculate my frame <span aria-hidden="true">→</span></button>
+        <p class="privacy-note">Your dimensions are stored privately to help us keep a record of calculations.</p>
+      </form>
+    </section>
+
+    {% if result %}
+    <section class="results" aria-labelledby="results-title" aria-live="polite">
+      <div class="results-heading">
+        <p class="eyebrow">02 / YOUR FRAME PLAN</p>
+        <h2 id="results-title">Here’s your starting point.</h2>
+        <p>Finished deck: {{ result.deck_length }} × {{ result.deck_width }}. Frame sits {{ result.overhang }} in from each edge.</p>
+      </div>
+
+      <div class="result-grid">
+        <article class="result-card frame-card">
+          <p class="card-kicker">FRAME OUTSIDE DIMENSIONS</p>
+          <div class="frame-diagram" role="img" aria-label="Rectangular frame with dimensions">
+            <span class="frame-length-label">{{ result.frame_length }}</span>
+            <div class="frame-box"><span>{{ result.frame_width }}</span></div>
+          </div>
+          <p class="result-caption">Overall frame: <strong>{{ result.frame_length }} × {{ result.frame_width }}</strong></p>
+        </article>
+        <article class="result-card">
+          <p class="card-kicker">CUT LIST · ASSUMES 1.5-INCH THICK LUMBER</p>
+          <ul class="cut-list">
+            <li><span>Long side rim boards</span><strong>2 × {{ result.long_rim_length }}</strong></li>
+            <li><span>End rim boards <small>(fit between sides)</small></span><strong>2 × {{ result.end_rim_length }}</strong></li>
+            <li><span>Interior joists <small>(run across frame width)</small></span><strong>{{ result.joist_count }} × {{ result.joist_length }}</strong></li>
+          </ul>
+          <p class="cut-note">Board lengths are finished cut estimates. Allow for actual lumber dimensions and cuts.</p>
+        </article>
+      </div>
+
+      <article class="result-card layout-card">
+        <div class="layout-heading">
+          <div>
+            <p class="card-kicker">JOIST LAYOUT</p>
+            <h3>{{ result.joist_count }} joists · {{ result.actual_spacing }}" actual spacing</h3>
+          </div>
+          <span class="spacing-badge">MAX {{ result.spacing }}" O.C.</span>
+        </div>
+        <p class="layout-copy">Joists run across the {{ result.frame_width }} frame width. Mark each joist center from one end of the frame:</p>
+        <div class="position-list">
+          {% for position in result.joist_positions %}
+          <span>{{ position }}"</span>
+          {% endfor %}
+        </div>
+        <p class="layout-footnote">Positions are measured in inches from the same outside edge, spaced evenly between the end rims.</p>
+      </article>
+
+      <aside class="safety-note">
+        <strong>Planning estimate, not a structural design.</strong>
+        <span>Confirm lumber species and grade, span limits, load requirements, connections, local codes, and footing/beam design with your building department or a qualified professional. Deck board overhang limits vary by product.</span>
+      </aside>
+    </section>
+    {% endif %}
+    <footer>BUILT FOR THE BACKYARD <span>·</span> DECKPRINT</footer>
+  </main>
+</body>
+</html>
